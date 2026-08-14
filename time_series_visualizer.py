@@ -35,9 +35,12 @@ def draw_line_plot():
 def draw_bar_plot():
     # Copy and modify data for monthly bar plot
     df_bar = df.copy()
-    df_bar = df_bar.groupby([df_bar.index.year, df_bar.index.month]).mean()
-    df_bar.index.names = ["year", "month"]
 
+    df_bar = df_bar.groupby(
+        [df_bar.index.year, df_bar.index.month]
+    ).mean()
+
+    df_bar.index.names = ["year", "month"]
     df_bar = df_bar.reset_index()
 
     months = [
@@ -57,16 +60,23 @@ def draw_bar_plot():
 
     df_bar["month"] = df_bar["month"].apply(lambda x: months[x - 1])
 
+    # Reshape data: rows = years, columns = months
+    df_bar = df_bar.pivot(
+        index="year",
+        columns="month",
+        values="value"
+    )
+
+    # Make sure months are in calendar order
+    df_bar = df_bar.reindex(columns=months)
+
     # Draw bar plot
     fig, ax = plt.subplots()
-    sns.barplot(
-        data=df_bar,
-        x="year",
-        y="value",
-        hue="month",
-        hue_order=months,
-        palette="bright",
+
+    df_bar.plot(
+        kind="bar",
         ax=ax,
+        legend=True
     )
 
     ax.set_xlabel("Years")
